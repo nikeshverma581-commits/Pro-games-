@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>ProGames App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: white; -webkit-tap-highlight-color: transparent; user-select: none; overscroll-behavior-y: none; }
+        
+        /* Custom Animations */
+        @keyframes fly {
+            0% { transform: translate(0, 100px) scale(0.5); opacity: 0; }
+            100% { transform: translate(100px, -50px) scale(1); opacity: 1; }
+        }
+        
+        @keyframes slotSpin {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-500px); } 
+        }
+        
+        .slot-spinning .reel-container {
+            animation: slotSpin 0.2s linear infinite;
+        }
+
+        .nav-item.active { color: #fbbf24; }
+        .nav-item.active i { transform: translateY(-2px); }
+        
+        .dice-face {
+            width: 50px; height: 50px; background: white; border-radius: 8px; color: black;
+            display: flex; align-items: center; justify-content: center; font-size: 28px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .game-card { transition: transform 0.1s; }
+        .game-card:active { transform: scale(0.95); }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff; text-align: center;
+            border-radius: 8px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 80px;
+            transform: translateX(-50%); font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 80px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 80px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+        
+        @keyframes slideIn { from {transform: translateX(100%);} to {transform: translateX(0);} }
+
+        /* Auth Screen Specific */
+        .auth-bg {
+            background: radial-gradient(circle at top right, #fbbf24 0%, transparent 20%),
+                        radial-gradient(circle at bottom left, #4f46e5 0%, transparent 20%),
+                        #0f172a;
+        }
+
+        /* ProGames Logo DP Style */
+        .progames-dp {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.4), inset 0 2px 5px rgba(255, 255, 255, 0.4);
+            border: 2px solid #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .progames-dp::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(transparent, rgba(255,255,255,0.3), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+        @keyframes shine {
+            0% { transform: rotate(45deg) translateY(-100%); }
+            100% { transform: rotate(45deg) translateY(100%); }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-900 text-white">
+
+    <!-- ================= AUTH INTERFACE (Login/Register) ================= -->
+    <div id="auth-interface" class="h-full flex flex-col items-center justify-center p-6 auth-bg relative z-50">
+        
+        <!-- Logo Animation -->
+        <div class="mb-10 text-center animate-[fadeIn_1s]">
+            <!-- Updated ProGames DP Logo -->
+            <div class="w-24 h-24 rounded-2xl progames-dp flex items-center justify-center mx-auto mb-4 transform rotate-3 hover:rotate-0 transition-transform duration-500 shadow-2xl">
+                <span class="font-black text-5xl text-slate-900 drop-shadow-sm italic pr-1">P</span>
+            </div>
+            <h1 class="font-bold text-3xl text-white tracking-wider drop-shadow-lg">ProGames</h1>
+            <p class="text-slate-400 text-sm mt-1 font-medium tracking-wide">Play & Win Big Daily</p>
+        </div>
+
+        <!-- Login Form -->
+        <div id="view-login" class="w-full max-w-sm bg-slate-800/80 backdrop-blur-md p-6 rounded-2xl border border-slate-700 shadow-xl animate-[fadeIn_0.5s]">
+            <h2 class="text-xl font-bold mb-6 text-center">Login to your Account</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-400 ml-1">Phone Number</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1 focus-within:border-yellow-400 transition-colors">
+                        <i class="fas fa-mobile-alt text-slate-500"></i>
+                        <span class="ml-2 text-slate-500 border-r border-slate-600 pr-2">+91</span>
+                        <input type="number" id="login-phone" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Enter Phone Number">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="text-xs text-slate-400 ml-1">Password</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1 focus-within:border-yellow-400 transition-colors">
+                        <i class="fas fa-lock text-slate-500"></i>
+                        <input type="password" id="login-pass" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Enter Password">
+                    </div>
+                </div>
+
+                <div class="text-right">
+                    <button onclick="toggleAuthView('forgot')" class="text-xs text-yellow-500 hover:text-yellow-400 font-bold">Forgot Password?</button>
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-slate-900 font-bold py-3.5 rounded-xl shadow-lg shadow-yellow-500/20 active:scale-95 transition-transform">
+                    LOG IN
+                </button>
+
+                <div class="text-center text-sm text-slate-400 mt-4">
+                    Don't have an account? <button onclick="toggleAuthView('register')" class="text-white font-bold underline decoration-yellow-500 decoration-2 underline-offset-4">Register</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forgot Password / OTP Reset Form -->
+        <div id="view-forgot" class="hidden w-full max-w-sm bg-slate-800/80 backdrop-blur-md p-6 rounded-2xl border border-slate-700 shadow-xl animate-[fadeIn_0.5s]">
+            <h2 class="text-xl font-bold mb-2 text-center">Reset Password</h2>
+            <p class="text-xs text-slate-400 text-center mb-6">Verify your mobile number to set a new password.</p>
+            
+            <div class="space-y-4">
+                <!-- Step 1: Phone Input -->
+                <div id="reset-step-1">
+                    <label class="text-xs text-slate-400 ml-1">Registered Phone Number</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1 mb-4">
+                        <span class="text-slate-500 pr-2">+91</span>
+                        <input type="number" id="reset-phone" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Enter Phone Number">
+                    </div>
+                    <button onclick="sendResetOTP()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg active:scale-95 transition-transform">
+                        SEND OTP
+                    </button>
+                </div>
+
+                <!-- Step 2: OTP & New Password (Hidden initially) -->
+                <div id="reset-step-2" class="hidden space-y-4 animate-[fadeIn_0.5s]">
+                    <div class="bg-blue-500/10 border border-blue-500/30 p-3 rounded-lg text-center">
+                        <p class="text-xs text-blue-300">OTP Sent successfully!</p>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs text-slate-400 ml-1">Enter OTP</label>
+                        <input type="number" id="reset-otp" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 mt-1 text-white text-center tracking-widest font-mono font-bold focus:border-yellow-400 focus:outline-none" placeholder="XXXX">
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-slate-400 ml-1">New Password</label>
+                        <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1">
+                            <i class="fas fa-key text-slate-500"></i>
+                            <input type="password" id="reset-new-pass" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Set New Password">
+                        </div>
+                    </div>
+
+                    <button onclick="verifyAndResetPassword()" class="w-full bg-green-500 text-slate-900 font-bold py-3 rounded-xl shadow-lg active:scale-95 transition-transform">
+                        CHANGE PASSWORD
+                    </button>
+                </div>
+
+                <div class="text-center text-sm text-slate-400 mt-4 border-t border-slate-700 pt-4">
+                    <button onclick="toggleAuthView('login')" class="text-white hover:text-yellow-400 flex items-center justify-center gap-2 mx-auto">
+                        <i class="fas fa-arrow-left text-xs"></i> Back to Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="view-register" class="hidden w-full max-w-sm bg-slate-800/80 backdrop-blur-md p-6 rounded-2xl border border-slate-700 shadow-xl animate-[fadeIn_0.5s]">
+            <h2 class="text-xl font-bold mb-6 text-center">Create New Account</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-400 ml-1">Phone Number</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1">
+                        <span class="text-slate-500 pr-2">+91</span>
+                        <input type="number" id="reg-phone" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Enter Phone Number">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="text-xs text-slate-400 ml-1">Set Password</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1">
+                        <i class="fas fa-lock text-slate-500"></i>
+                        <input type="password" id="reg-pass" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Create Password">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-400 ml-1">Invite Code (Optional)</label>
+                    <div class="flex items-center bg-slate-900 border border-slate-600 rounded-xl px-3 mt-1">
+                        <i class="fas fa-gift text-slate-500"></i>
+                        <input type="text" id="reg-code" class="w-full bg-transparent p-3 text-white focus:outline-none" placeholder="Enter Invite Code">
+                    </div>
+                </div>
+
+                <button onclick="handleRegister()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-500/20 active:scale-95 transition-transform mt-2">
+                    REGISTER
+                </button>
+
+                <div class="text-center text-sm text-slate-400 mt-4">
+                    Already have an account? <button onclick="toggleAuthView('login')" class="text-white font-bold underline decoration-blue-500 decoration-2 underline-offset-4">Log In</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= MAIN APP INTERFACE (Hidden by default) ================= -->
+    <div id="app-interface" class="hidden h-full flex flex-col">
+        
+        <!-- Header (Shared) -->
+        <header class="bg-slate-800 p-4 shadow-lg flex justify-between items-center z-20 shrink-0 border-b border-slate-700">
+            <div class="flex items-center gap-3" onclick="switchTab('home')">
+                <!-- Small Header DP -->
+                <div class="w-9 h-9 rounded-lg progames-dp flex items-center justify-center">
+                    <span class="font-black text-lg text-slate-900">P</span>
+                </div>
+                <h1 class="font-bold text-lg text-yellow-400 tracking-wider">ProGames</h1>
+            </div>
+            <div class="bg-slate-900 px-3 py-1.5 rounded-full flex items-center gap-2 border border-slate-700 shadow-inner">
+                <i class="fas fa-wallet text-green-400 text-sm"></i>
+                <span id="header-balance" class="font-mono font-bold text-sm">₹0.00</span>
+                <button onclick="openWallet()" class="bg-blue-600 text-[10px] px-2 py-1 rounded hover:bg-blue-500 font-bold tracking-wide">ADD</button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-container" class="flex-1 overflow-y-auto no-scrollbar relative pb-20">
+            
+            <!-- ================= HOME PAGE ================= -->
+            <div id="page-home" class="p-4 space-y-6 animate-[fadeIn_0.3s] tab-content">
+                <!-- Banner -->
+                <div class="w-full h-44 bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl flex items-center justify-center shadow-lg relative overflow-hidden group">
+                    <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                    <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-yellow-400 rounded-full blur-3xl opacity-20"></div>
+                    <div class="text-center z-10">
+                        <h2 class="text-3xl font-bold text-white mb-1 drop-shadow-md">Join & Win Big</h2>
+                        <p class="text-indigo-100 text-sm bg-white/10 px-3 py-1 rounded-full inline-block backdrop-blur-sm">Daily Rewards & Bonuses</p>
+                        <button onclick="openWallet()" class="mt-3 bg-yellow-400 text-slate-900 px-4 py-2 rounded-lg font-bold text-sm hover:bg-yellow-300 shadow-lg shadow-yellow-400/20">Deposit Now</button>
+                    </div>
+                </div>
+
+                <!-- Games Grid -->
+                <div>
+                    <h3 class="text-slate-400 font-bold mb-3 flex items-center gap-2 text-sm uppercase tracking-wider">
+                        <i class="fas fa-fire text-orange-500"></i> Popular Games
+                    </h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Win Go -->
+                        <div onclick="openGame('Win Go', 'color')" class="game-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg relative group cursor-pointer hover:border-green-500/50">
+                            <div class="absolute top-0 right-0 bg-red-500 text-[10px] px-2 py-1 rounded-bl-lg rounded-tr-xl text-white font-bold shadow-md">HOT</div>
+                            <div class="h-20 mb-3 flex items-center justify-center text-5xl text-green-400 drop-shadow-lg">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h4 class="font-bold text-center text-lg">Win Go</h4>
+                            <p class="text-xs text-slate-500 text-center">Color Prediction</p>
+                        </div>
+
+                        <!-- Aviator -->
+                        <div onclick="openGame('Aviator', 'aviator')" class="game-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg cursor-pointer hover:border-red-500/50">
+                            <div class="h-20 mb-3 flex items-center justify-center text-5xl text-red-500 drop-shadow-lg transform -rotate-12">
+                                <i class="fas fa-plane-departure"></i>
+                            </div>
+                            <h4 class="font-bold text-center text-lg">Aviator</h4>
+                            <p class="text-xs text-slate-500 text-center">Crash Game</p>
+                        </div>
+
+                        <!-- Slots -->
+                        <div onclick="openGame('Lucky 777', 'slots')" class="game-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg cursor-pointer hover:border-yellow-500/50">
+                            <div class="h-20 mb-3 flex items-center justify-center text-5xl text-yellow-400 drop-shadow-lg">
+                                <i class="fas fa-gem"></i>
+                            </div>
+                            <h4 class="font-bold text-center text-lg">Lucky 777</h4>
+                            <p class="text-xs text-slate-500 text-center">Slots Machine</p>
+                        </div>
+
+                        <!-- K3 / Dice -->
+                        <div onclick="openGame('K3 Lotre', 'dice')" class="game-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg cursor-pointer hover:border-blue-500/50">
+                            <div class="h-20 mb-3 flex items-center justify-center text-5xl text-blue-400 drop-shadow-lg">
+                                <i class="fas fa-dice"></i>
+                            </div>
+                            <h4 class="font-bold text-center text-lg">K3 Lotre</h4>
+                            <p class="text-xs text-slate-500 text-center">Dice Roll</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Live Winners Ticker -->
+                <div class="bg-slate-800/50 rounded-lg p-3 border border-slate-700/50">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span class="text-xs text-slate-400 uppercase font-bold">Live Wins</span>
+                    </div>
+                    <div class="space-y-2 text-xs" id="live-wins">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= ACTIVITY PAGE ================= -->
+            <div id="page-activity" class="p-4 space-y-6 hidden tab-content animate-[fadeIn_0.3s]">
+                <h2 class="text-2xl font-bold mb-4">Activity Center</h2>
+                
+                <!-- Daily Check-in -->
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl p-6 shadow-lg relative overflow-hidden">
+                    <div class="absolute right-0 bottom-0 text-9xl opacity-20 rotate-12 -mr-6 -mb-6">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-1">Daily Check-in</h3>
+                    <p class="text-sm opacity-90 mb-4">Get rewards every day you log in!</p>
+                    
+                    <!-- 7 Days List (Scrollable) -->
+                    <div class="flex gap-3 mb-6 overflow-x-auto no-scrollbar pb-2" id="checkin-list">
+                        <!-- Dynamic Generation via JS -->
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <div class="text-xs text-white/80">
+                            Consecutive: <span id="streak-count" class="font-bold text-yellow-300 text-lg">0</span> Days
+                        </div>
+                        <button id="btn-checkin" class="bg-yellow-400 text-red-900 font-bold px-6 py-2 rounded-full shadow-lg hover:bg-yellow-300 active:scale-95 transition-transform" onclick="performCheckIn()">
+                            Check In
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Task List -->
+                <div class="bg-slate-800 rounded-xl p-4 border border-slate-700">
+                    <h3 class="font-bold mb-4 flex items-center gap-2"><i class="fas fa-tasks text-blue-400"></i> Daily Tasks</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                            <div>
+                                <div class="text-sm font-bold">First Recharge</div>
+                                <div class="text-xs text-slate-400">Deposit at least ₹100</div>
+                            </div>
+                            <button onclick="openWallet()" class="bg-blue-600 text-xs px-3 py-1.5 rounded-full hover:bg-blue-500">Go</button>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                            <div>
+                                <div class="text-sm font-bold">Bet on Win Go</div>
+                                <div class="text-xs text-slate-400">Play 10 rounds</div>
+                            </div>
+                            <button onclick="openGame('Win Go', 'color')" class="bg-slate-700 text-xs px-3 py-1.5 rounded-full hover:bg-slate-600 text-slate-300">0/10</button>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="text-sm font-bold">Invite a Friend</div>
+                                <div class="text-xs text-slate-400">Refer 1 active user</div>
+                            </div>
+                            <button onclick="switchTab('promotion')" class="bg-blue-600 text-xs px-3 py-1.5 rounded-full hover:bg-blue-500">Go</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= PROMOTION PAGE ================= -->
+            <div id="page-promotion" class="p-4 space-y-6 hidden tab-content animate-[fadeIn_0.3s]">
+                <h2 class="text-2xl font-bold mb-4 text-center">Agency Center</h2>
+                
+                <div class="text-center mb-6">
+                    <div class="text-slate-400 text-sm">Total Commission</div>
+                    <div class="text-4xl font-bold text-yellow-400">₹0.00</div>
+                    <div class="bg-slate-800 inline-block px-4 py-1 rounded-full text-xs text-slate-300 mt-2">Yesterday: ₹0.00</div>
+                </div>
+
+                <!-- Invite Code -->
+                <div class="bg-slate-800 rounded-xl p-6 border border-slate-700 text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                    <h3 class="font-bold text-lg mb-2">My Invite Code</h3>
+                    <div class="text-3xl font-mono tracking-widest text-white mb-4 bg-slate-900 p-2 rounded border border-slate-600 border-dashed select-all">832921</div>
+                    <div class="flex gap-2 justify-center">
+                        <button class="bg-blue-600 px-6 py-2 rounded-lg font-bold hover:bg-blue-500 flex items-center gap-2" onclick="showToast('Link Copied to Clipboard!', 'success')">
+                            <i class="fas fa-link"></i> Copy Link
+                        </button>
+                        <button class="bg-slate-700 px-6 py-2 rounded-lg font-bold hover:bg-slate-600">
+                            <i class="fas fa-qrcode"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Team Data -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                        <div class="text-purple-400 text-2xl mb-1"><i class="fas fa-users"></i></div>
+                        <div class="text-xl font-bold">0</div>
+                        <div class="text-xs text-slate-400">Total Team</div>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                        <div class="text-green-400 text-2xl mb-1"><i class="fas fa-wallet"></i></div>
+                        <div class="text-xl font-bold">0</div>
+                        <div class="text-xs text-slate-400">Team Deposit</div>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-800 rounded-xl overflow-hidden">
+                    <div class="p-3 bg-slate-700/50 font-bold text-sm">Commission Rates</div>
+                    <div class="p-3 text-xs space-y-2">
+                        <div class="flex justify-between"><span>Level 1</span> <span class="text-yellow-400 font-bold">0.6%</span></div>
+                        <div class="flex justify-between"><span>Level 2</span> <span class="text-yellow-400 font-bold">0.18%</span></div>
+                        <div class="flex justify-between"><span>Level 3</span> <span class="text-yellow-400 font-bold">0.05%</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= ACCOUNT PAGE ================= -->
+            <div id="page-account" class="hidden tab-content animate-[fadeIn_0.3s] pb-20">
+                <!-- Header Profile -->
+                <div class="bg-slate-800 p-6 pt-10 rounded-b-3xl shadow-lg relative mb-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-full bg-slate-700 border-4 border-slate-600 shadow-xl overflow-hidden relative">
+                            <!-- Dynamic Avatar -->
+                            <img id="profile-avatar-display" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Felix" alt="Avatar" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold" id="profile-name">Member_882</h2>
+                            <div class="text-xs text-slate-400 bg-slate-900 px-2 py-1 rounded inline-block mt-1" id="profile-id">ID: 88299102</div>
+                        </div>
+                    </div>
+                    <!-- Settings Button -->
+                    <button onclick="openSettings()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2">
+                        <i class="fas fa-cog text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="px-4 space-y-6">
+                    <!-- Balance Card -->
+                    <div class="bg-gradient-to-r from-slate-800 to-slate-900 border border-slate-700 p-5 rounded-2xl shadow-lg">
+                        <div class="text-sm text-slate-400 mb-1">Total Balance</div>
+                        <div class="text-3xl font-bold text-white mb-4" id="account-balance">₹0.00</div>
+                        <div class="flex gap-3">
+                            <button onclick="openWallet()" class="flex-1 bg-yellow-400 text-slate-900 font-bold py-2 rounded-lg hover:bg-yellow-300">Deposit</button>
+                            <button onclick="openWithdraw()" class="flex-1 bg-slate-700 border border-slate-600 font-bold py-2 rounded-lg hover:bg-slate-600">Withdraw</button>
+                        </div>
+                    </div>
+
+                    <!-- Menu List -->
+                    <div class="bg-slate-800 rounded-xl overflow-hidden">
+                        <div onclick="openPage('bet-history')" class="flex items-center justify-between p-4 border-b border-slate-700 cursor-pointer hover:bg-slate-700/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fas fa-file-invoice"></i></div>
+                                <span class="text-sm">Bet History</span>
+                            </div>
+                            <i class="fas fa-chevron-right text-xs text-slate-500"></i>
+                        </div>
+                        <div onclick="openPage('transaction-history')" class="flex items-center justify-between p-4 border-b border-slate-700 cursor-pointer hover:bg-slate-700/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-green-500/20 text-green-400 flex items-center justify-center"><i class="fas fa-exchange-alt"></i></div>
+                                <span class="text-sm">Transaction History</span>
+                            </div>
+                            <i class="fas fa-chevron-right text-xs text-slate-500"></i>
+                        </div>
+                        <div onclick="openPage('security')" class="flex items-center justify-between p-4 border-b border-slate-700 cursor-pointer hover:bg-slate-700/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-purple-500/20 text-purple-400 flex items-center justify-center"><i class="fas fa-shield-alt"></i></div>
+                                <span class="text-sm">Security Center</span>
+                            </div>
+                            <i class="fas fa-chevron-right text-xs text-slate-500"></i>
+                        </div>
+                        <div onclick="openPage('service')" class="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-700/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded bg-red-500/20 text-red-400 flex items-center justify-center"><i class="fas fa-headset"></i></div>
+                                <span class="text-sm">Customer Service</span>
+                            </div>
+                            <i class="fas fa-chevron-right text-xs text-slate-500"></i>
+                        </div>
+                    </div>
+                    
+                    <button onclick="handleLogout()" class="w-full border border-red-500/50 text-red-400 py-3 rounded-xl font-bold text-sm hover:bg-red-500/10 mb-4">Log Out</button>
+                </div>
+            </div>
+
+            <!-- ================= SUB-PAGES ================= -->
+            
+            <!-- Bet History Page -->
+            <div id="page-bet-history" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-40 animate-[slideIn_0.3s]">
+                <div class="bg-slate-800 p-4 flex items-center shadow-md border-b border-slate-700">
+                    <button onclick="closePage('bet-history')" class="text-slate-400 hover:text-white mr-4"><i class="fas fa-arrow-left text-lg"></i></button>
+                    <h2 class="text-lg font-bold text-white">Bet History</h2>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-3" id="bet-history-list">
+                    <!-- Dynamic List -->
+                </div>
+            </div>
+
+            <!-- Transaction History Page -->
+            <div id="page-transaction-history" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-40 animate-[slideIn_0.3s]">
+                <div class="bg-slate-800 p-4 flex items-center shadow-md border-b border-slate-700">
+                    <button onclick="closePage('transaction-history')" class="text-slate-400 hover:text-white mr-4"><i class="fas fa-arrow-left text-lg"></i></button>
+                    <h2 class="text-lg font-bold text-white">Transactions</h2>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-3" id="transaction-history-list">
+                    <!-- Dynamic List -->
+                </div>
+            </div>
+
+            <!-- Security Center Page -->
+            <div id="page-security" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-40 animate-[slideIn_0.3s]">
+                <div class="bg-slate-800 p-4 flex items-center shadow-md border-b border-slate-700">
+                    <button onclick="closePage('security')" class="text-slate-400 hover:text-white mr-4"><i class="fas fa-arrow-left text-lg"></i></button>
+                    <h2 class="text-lg font-bold text-white">Security Center</h2>
+                </div>
+                <div class="p-6">
+                    <h3 class="text-sm font-bold text-slate-300 mb-4 uppercase">Change Password</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Old Password</label>
+                            <input type="password" id="sec-old-pass" class="w-full bg-slate-800 border border-slate-600 rounded-xl p-3 text-white focus:border-yellow-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">New Password</label>
+                            <input type="password" id="sec-new-pass" class="w-full bg-slate-800 border border-slate-600 rounded-xl p-3 text-white focus:border-yellow-400 focus:outline-none">
+                        </div>
+                        <button onclick="changePassword()" class="w-full bg-yellow-500 text-slate-900 font-bold py-3 rounded-xl mt-4 shadow-lg active:scale-95">Update Password</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Service Page -->
+            <div id="page-service" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-40 animate-[slideIn_0.3s]">
+                <div class="bg-slate-800 p-4 flex items-center shadow-md border-b border-slate-700">
+                    <button onclick="closePage('service')" class="text-slate-400 hover:text-white mr-4"><i class="fas fa-arrow-left text-lg"></i></button>
+                    <h2 class="text-lg font-bold text-white">Customer Service</h2>
+                </div>
+                <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="w-24 h-24 bg-slate-800 rounded-full flex items-center justify-center mb-6 border-4 border-slate-700 shadow-xl">
+                        <i class="fas fa-headset text-4xl text-blue-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2 text-white">Need Help?</h3>
+                    <p class="text-slate-400 text-sm mb-8">Contact our official support agent directly on Telegram.</p>
+                    
+                    <!-- Telegram Direct Link Button -->
+                    <div class="w-full">
+                        <div onclick="window.open('http://t.me/Annusharma00', '_blank')" class="bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-2xl border border-slate-700 flex flex-col items-center hover:border-blue-500/50 transition-all cursor-pointer group shadow-lg active:scale-95">
+                            <div class="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mb-3 group-hover:bg-blue-500/20 transition-colors">
+                                <i class="fab fa-telegram text-blue-400 text-4xl transform group-hover:scale-110 transition-transform -ml-1"></i>
+                            </div>
+                            <span class="text-xl font-bold text-white">Official Telegram</span>
+                            <span class="text-sm text-blue-400 mt-1 font-mono">@Annusharma00</span>
+                            
+                            <!-- Chat Now Button -->
+                            <button class="mt-5 w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 pointer-events-none">
+                                <i class="fas fa-comments"></i> Chat Now
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ================= SETTINGS / PROFILE EDIT PAGE ================= -->
+            <div id="page-settings" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-40 animate-[slideIn_0.3s]">
+                <!-- Header -->
+                <div class="bg-slate-800 p-4 flex items-center shadow-md border-b border-slate-700">
+                    <button onclick="closeSettings()" class="text-slate-400 hover:text-white mr-4">
+                        <i class="fas fa-arrow-left text-lg"></i>
+                    </button>
+                    <h2 class="text-lg font-bold text-white">Edit Profile</h2>
+                </div>
+
+                <!-- Form Content -->
+                <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                    
+                    <!-- Avatar Selection -->
+                    <div class="flex flex-col items-center mb-6">
+                        <div class="relative w-24 h-24">
+                            <img id="settings-avatar-preview" src="" class="w-24 h-24 rounded-full border-4 border-yellow-400 bg-slate-800 object-cover shadow-lg">
+                            <button onclick="toggleAvatarSelector()" class="absolute bottom-0 right-0 bg-blue-600 w-8 h-8 rounded-full flex items-center justify-center border-2 border-slate-900 text-white shadow-lg">
+                                <i class="fas fa-camera text-xs"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Tap camera to change</p>
+                    </div>
+
+                    <!-- Hidden Avatar Grid Selector -->
+                    <div id="avatar-selector" class="hidden grid grid-cols-4 gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700 mb-4">
+                        <img onclick="selectAvatar('Felix')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Felix" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Aneka')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Aneka" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Zack')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Zack" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Bella')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Bella" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Jack')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Jack" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Molly')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Molly" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Leo')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Leo" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                        <img onclick="selectAvatar('Nala')" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Nala" class="w-12 h-12 rounded-full border border-slate-600 cursor-pointer hover:border-yellow-400">
+                    </div>
+
+                    <!-- Inputs -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-slate-400 ml-1 block mb-1">User Name</label>
+                            <div class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-3 flex items-center">
+                                <i class="fas fa-user text-slate-500 mr-3 w-4 text-center"></i>
+                                <input type="text" id="set-username" class="bg-transparent w-full text-white focus:outline-none text-sm" placeholder="Set a nickname">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs text-slate-400 ml-1 block mb-1">Phone Number <span class="text-[10px] text-slate-500">(Read Only)</span></label>
+                            <div class="bg-slate-800/50 border border-slate-700 rounded-xl px-3 py-3 flex items-center">
+                                <i class="fas fa-mobile-alt text-slate-600 mr-3 w-4 text-center"></i>
+                                <input type="text" id="set-phone" class="bg-transparent w-full text-slate-400 focus:outline-none text-sm" readonly>
+                                <i class="fas fa-lock text-xs text-slate-600"></i>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs text-slate-400 ml-1 block mb-1">Email</label>
+                            <div class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-3 flex items-center">
+                                <i class="fas fa-envelope text-slate-500 mr-3 w-4 text-center"></i>
+                                <input type="email" id="set-email" class="bg-transparent w-full text-white focus:outline-none text-sm" placeholder="Link your email">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs text-slate-400 ml-1 block mb-1">Birthday</label>
+                            <div class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-3 flex items-center">
+                                <i class="fas fa-birthday-cake text-slate-500 mr-3 w-4 text-center"></i>
+                                <input type="date" id="set-dob" class="bg-transparent w-full text-white focus:outline-none text-sm placeholder-slate-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action -->
+                <div class="p-4 bg-slate-800 border-t border-slate-700">
+                    <button onclick="saveProfileSettings()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-slate-900 font-bold py-3 rounded-xl shadow-lg active:scale-95 transition-transform">
+                        SAVE CHANGES
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= GAME ROOM CONTAINER ================= -->
+            <div id="page-game" class="hidden h-full flex flex-col bg-slate-900 absolute inset-0 z-30">
+                <!-- Game Header -->
+                <div class="bg-slate-800 p-3 flex items-center shadow-md border-b border-slate-700 shrink-0">
+                    <button onclick="goHome()" class="text-slate-400 hover:text-white p-2 w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-700 transition-colors">
+                        <i class="fas fa-arrow-left text-lg"></i>
+                    </button>
+                    <h2 id="game-title" class="flex-1 text-center font-bold text-lg text-white">Game Name</h2>
+                    <div class="w-10"></div> <!-- Spacer -->
+                </div>
+
+                <!-- Game Specific UIs -->
+                <div class="flex-1 relative overflow-hidden bg-slate-900">
+
+                    <!-- 1. Color Prediction UI -->
+                    <div id="ui-color" class="game-ui hidden p-4 h-full overflow-y-auto pb-24 relative">
+                        
+                        <!-- Result Popup Overlay (Hidden by default) -->
+                        <div id="wingo-result-popup" class="absolute inset-0 z-50 bg-black/80 flex items-center justify-center hidden backdrop-blur-sm">
+                            <div class="bg-slate-800 p-6 rounded-2xl border-2 border-yellow-400 text-center shadow-2xl transform scale-110">
+                                <h3 class="text-xl font-bold text-white mb-2 uppercase tracking-wider">Period Result</h3>
+                                <div class="text-xs text-slate-400 mb-4" id="popup-period">20240001</div>
+                                
+                                <!-- Winner Ball -->
+                                <div id="popup-ball" class="w-20 h-20 rounded-full mx-auto mb-2 flex items-center justify-center text-4xl font-bold shadow-inner border-4 border-white/20">
+                                    5
+                                </div>
+                                
+                                <!-- Big/Small Text -->
+                                <div id="popup-size" class="text-2xl font-black text-yellow-400 uppercase mb-4">BIG</div>
+                                
+                                <div class="flex gap-2 justify-center">
+                                    <div id="popup-color-text" class="text-xs bg-slate-700 px-2 py-1 rounded">Green</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Time Interval Selector -->
+                        <div class="flex bg-slate-800 p-1 rounded-xl mb-4 border border-slate-700 relative z-10">
+                            <button onclick="setWinGoTime(1)" id="btn-wingo-1" class="flex-1 py-3 text-sm font-bold rounded-lg transition-all bg-gradient-to-r from-yellow-400 to-yellow-600 text-slate-900 shadow-lg">
+                                <i class="far fa-clock mr-1"></i> 1 Min
+                            </button>
+                            <button onclick="setWinGoTime(3)" id="btn-wingo-3" class="flex-1 py-3 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all">
+                                <i class="far fa-clock mr-1"></i> 3 Min
+                            </button>
+                            <button onclick="setWinGoTime(5)" id="btn-wingo-5" class="flex-1 py-3 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all">
+                                <i class="far fa-clock mr-1"></i> 5 Min
+                            </button>
+                        </div>
+
+                        <!-- Period Info -->
+                        <div class="bg-gradient-to-r from-slate-800 to-slate-800 p-4 rounded-xl mb-4 border border-slate-700 flex justify-between items-center shadow-lg relative overflow-hidden">
+                            <div class="absolute right-0 top-0 w-20 h-full bg-white/5 skew-x-12"></div>
+                            <div>
+                                <div class="text-xs text-slate-400 uppercase tracking-wide">Period ID</div>
+                                <div id="cp-period" class="font-mono text-xl font-bold text-white">2024001</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400 uppercase tracking-wide">Count Down</div>
+                                <div id="cp-timer" class="font-mono text-3xl font-bold text-yellow-400">00:00</div>
+                            </div>
+                        </div>
+
+                        <!-- Betting Buttons -->
+                        <div class="grid grid-cols-3 gap-3 mb-6">
+                            <button onclick="placeBet('Green', 2.0)" class="bg-green-600 hover:bg-green-500 active:scale-95 transition-all py-4 rounded-xl font-bold shadow-lg shadow-green-900/50 flex flex-col items-center group relative overflow-hidden">
+                                <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform"></div>
+                                <span>Join Green</span>
+                                <span class="text-xs font-normal opacity-80">x2</span>
+                            </button>
+                            <button onclick="placeBet('Violet', 4.5)" class="bg-purple-600 hover:bg-purple-500 active:scale-95 transition-all py-4 rounded-xl font-bold shadow-lg shadow-purple-900/50 flex flex-col items-center group relative overflow-hidden">
+                                <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform"></div>
+                                <span>Join Violet</span>
+                                <span class="text-xs font-normal opacity-80">x4.5</span>
+                            </button>
+                            <button onclick="placeBet('Red', 2.0)" class="bg-red-600 hover:bg-red-500 active:scale-95 transition-all py-4 rounded-xl font-bold shadow-lg shadow-red-900/50 flex flex-col items-center group relative overflow-hidden">
+                                <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform"></div>
+                                <span>Join Red</span>
+                                <span class="text-xs font-normal opacity-80">x2</span>
+                            </button>
+                        </div>
+
+                        <!-- Number Grid -->
+                        <div class="grid grid-cols-5 gap-2 mb-6">
+                            <button onclick="placeBet('0', 9)" class="bg-gradient-to-br from-red-500 to-purple-600 p-3 rounded-lg font-bold shadow-md hover:brightness-110 active:scale-90 transition-transform">0</button>
+                            <button onclick="placeBet('1', 9)" class="bg-green-600 p-3 rounded-lg font-bold shadow-md hover:bg-green-500 active:scale-90 transition-transform">1</button>
+                            <button onclick="placeBet('2', 9)" class="bg-red-600 p-3 rounded-lg font-bold shadow-md hover:bg-red-500 active:scale-90 transition-transform">2</button>
+                            <button onclick="placeBet('3', 9)" class="bg-green-600 p-3 rounded-lg font-bold shadow-md hover:bg-green-500 active:scale-90 transition-transform">3</button>
+                            <button onclick="placeBet('4', 9)" class="bg-red-600 p-3 rounded-lg font-bold shadow-md hover:bg-red-500 active:scale-90 transition-transform">4</button>
+                            <button onclick="placeBet('5', 9)" class="bg-gradient-to-br from-green-500 to-purple-600 p-3 rounded-lg font-bold shadow-md hover:brightness-110 active:scale-90 transition-transform">5</button>
+                            <button onclick="placeBet('6', 9)" class="bg-red-600 p-3 rounded-lg font-bold shadow-md hover:bg-red-500 active:scale-90 transition-transform">6</button>
+                            <button onclick="placeBet('7', 9)" class="bg-green-600 p-3 rounded-lg font-bold shadow-md hover:bg-green-500 active:scale-90 transition-transform">7</button>
+                            <button onclick="placeBet('8', 9)" class="bg-red-600 p-3 rounded-lg font-bold shadow-md hover:bg-red-500 active:scale-90 transition-transform">8</button>
+                            <button onclick="placeBet('9', 9)" class="bg-green-600 p-3 rounded-lg font-bold shadow-md hover:bg-green-500 active:scale-90 transition-transform">9</button>
+                        </div>
+
+                        <!-- History -->
+                        <div class="bg-slate-800 rounded-xl overflow-hidden border border-slate-700 shadow-lg">
+                            <div class="grid grid-cols-4 bg-slate-700/50 p-3 text-center text-xs font-bold uppercase border-b border-slate-600 text-slate-300">
+                                <div>Period</div>
+                                <div>Number</div>
+                                <div>Big/Small</div>
+                                <div>Result</div>
+                            </div>
+                            <div id="cp-history" class="max-h-64 overflow-y-auto no-scrollbar">
+                                <!-- Dynamic history items will appear here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Aviator UI -->
+                    <div id="ui-aviator" class="game-ui hidden h-full relative flex flex-col">
+                        <div class="flex-1 bg-slate-900 relative overflow-hidden">
+                            <!-- Grid Background -->
+                            <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 20px 20px;"></div>
+                            
+                            <!-- Canvas/Graph Area -->
+                            <div class="absolute inset-0 z-10">
+                                <canvas id="aviator-canvas" class="w-full h-full"></canvas>
+                            </div>
+
+                            <!-- Multiplier Text -->
+                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20 flex-col">
+                                <div id="aviator-multiplier" class="text-6xl font-black text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)] tracking-tighter transition-all">1.00x</div>
+                                <div id="aviator-status" class="text-sm font-bold text-red-500 mt-2 hidden uppercase tracking-widest bg-black/50 px-3 py-1 rounded">Crashed</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Controls -->
+                        <div class="bg-slate-800 p-4 border-t border-slate-700 z-30 pb-10">
+                            <div class="flex gap-4 mb-4">
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-400 mb-1 block">Bet Amount</label>
+                                    <div class="flex items-center bg-slate-900 rounded-lg border border-slate-600 px-3">
+                                        <span class="text-slate-500">₹</span>
+                                        <input type="number" id="aviator-bet" value="10" class="w-full bg-transparent p-3 text-white focus:outline-none font-bold">
+                                    </div>
+                                </div>
+                                <div class="flex items-end pb-1">
+                                    <button onclick="setAviatorBet(100)" class="bg-slate-700 text-xs px-3 py-2 rounded-l border-r border-slate-600 hover:bg-slate-600">100</button>
+                                    <button onclick="setAviatorBet(500)" class="bg-slate-700 text-xs px-3 py-2 rounded-r hover:bg-slate-600">500</button>
+                                </div>
+                            </div>
+                            <button id="aviator-btn" onclick="toggleAviator()" class="w-full bg-green-500 hover:bg-green-600 active:translate-y-1 transition-all text-slate-900 font-bold py-4 rounded-xl text-xl shadow-[0_4px_0_rgb(20,83,45)] uppercase tracking-wider">
+                                BET
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Slots UI -->
+                    <div id="ui-slots" class="game-ui hidden h-full flex flex-col items-center p-4 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]">
+                        <div class="bg-gradient-to-b from-yellow-500 to-yellow-700 p-2 rounded-t-xl w-full max-w-sm text-center font-bold text-slate-900 border-b-4 border-yellow-800 shadow-lg mt-4 relative">
+                            <div class="absolute top-1 left-2 text-[10px] text-yellow-900 font-bold">MEGA WIN</div>
+                            JACKPOT: ₹50,000
+                        </div>
+                        <div class="bg-slate-800 p-4 rounded-b-xl rounded-t-md border-4 border-yellow-600 shadow-2xl w-full max-w-sm flex justify-center gap-2 relative bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-700 to-slate-900">
+                            <!-- Line -->
+                            <div class="absolute top-1/2 w-[90%] h-1 bg-red-500/50 z-10 pointer-events-none"></div>
+
+                            <!-- Reel 1 -->
+                            <div class="w-24 h-32 bg-white rounded border-4 border-slate-500 overflow-hidden relative shadow-inner">
+                                <div id="reel-1" class="reel-container absolute w-full text-center text-5xl leading-[8rem]">
+                                    🍎<br>💎<br>7️⃣<br>🔔<br>🍇<br>🍋<br>🍎<br>💎
+                                </div>
+                            </div>
+                            <!-- Reel 2 -->
+                            <div class="w-24 h-32 bg-white rounded border-4 border-slate-500 overflow-hidden relative shadow-inner">
+                                <div id="reel-2" class="reel-container absolute w-full text-center text-5xl leading-[8rem]">
+                                    🔔<br>7️⃣<br>💎<br>🍎<br>🍋<br>🍇<br>🔔<br>7️⃣
+                                </div>
+                            </div>
+                            <!-- Reel 3 -->
+                            <div class="w-24 h-32 bg-white rounded border-4 border-slate-500 overflow-hidden relative shadow-inner">
+                                <div id="reel-3" class="reel-container absolute w-full text-center text-5xl leading-[8rem]">
+                                    7️⃣<br>🍎<br>🔔<br>💎<br>🍇<br>🍋<br>7️⃣<br>🍎
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8 w-full max-w-sm space-y-4">
+                            <div class="flex justify-between items-center bg-slate-800/80 p-3 rounded-lg border border-slate-600">
+                                <span class="text-slate-300 font-bold">Bet</span>
+                                <div class="flex items-center gap-3">
+                                    <button onclick="adjustSlotBet(-10)" class="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center hover:bg-slate-600">-</button>
+                                    <span id="slot-bet-amount" class="text-yellow-400 font-bold text-xl w-12 text-center">10</span>
+                                    <button onclick="adjustSlotBet(10)" class="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center hover:bg-slate-600">+</button>
+                                </div>
+                            </div>
+                            <button id="spin-btn" onclick="spinSlots()" class="w-full bg-gradient-to-b from-yellow-400 to-yellow-600 active:from-yellow-600 active:to-yellow-800 text-slate-900 font-bold text-2xl py-4 rounded-full border-b-4 border-yellow-800 shadow-xl transition-all active:translate-y-1 active:shadow-none active:border-b-0">
+                                SPIN
+                            </button>
+                        </div>
+                        
+                        <!-- Payout Table -->
+                        <div class="mt-6 bg-slate-900/80 p-3 rounded border border-slate-700 text-xs text-slate-400 w-full max-w-sm">
+                            <div class="flex justify-between border-b border-slate-700 pb-1 mb-1"><span>7️⃣ 7️⃣ 7️⃣</span> <span>20x</span></div>
+                            <div class="flex justify-between border-b border-slate-700 pb-1 mb-1"><span>💎 💎 💎</span> <span>10x</span></div>
+                            <div class="flex justify-between"><span>🔔 🔔 🔔</span> <span>5x</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 4. K3 / Dice UI -->
+                    <div id="ui-dice" class="game-ui hidden h-full flex flex-col items-center p-4 overflow-y-auto pb-20">
+                        <div class="text-center mb-6 mt-2 w-full">
+                            <div class="flex justify-between items-center bg-slate-800 p-2 rounded-lg border border-slate-700">
+                                <span class="text-slate-400 text-xs">Period: <span id="dice-period" class="text-white">...</span></span>
+                                <span class="text-xs text-yellow-500 font-bold animate-pulse">Live</span>
+                            </div>
+                        </div>
+
+                        <!-- Dice Display -->
+                        <div class="bg-green-800 p-8 rounded-full border-[6px] border-green-900 flex gap-4 justify-center items-center shadow-[inset_0_4px_10px_rgba(0,0,0,0.5)] mb-8 relative">
+                            <div class="absolute inset-0 rounded-full border border-white/10"></div>
+                            <div id="dice-1" class="dice-face transform rotate-6"><i class="fas fa-dice-one"></i></div>
+                            <div id="dice-2" class="dice-face transform -rotate-3"><i class="fas fa-dice-two"></i></div>
+                            <div id="dice-3" class="dice-face transform rotate-12"><i class="fas fa-dice-three"></i></div>
+                        </div>
+                        
+                        <div id="dice-result-display" class="h-8 mb-4 text-xl font-bold text-white"></div>
+
+                        <!-- Betting Options -->
+                        <div class="w-full grid grid-cols-2 gap-4">
+                            <button onclick="rollDice('Big')" class="bg-blue-600 py-6 rounded-xl font-bold text-xl hover:bg-blue-500 shadow-[0_4px_0_rgb(30,58,138)] active:translate-y-1 active:shadow-none transition-all flex flex-col items-center">
+                                <span>BIG</span>
+                                <span class="text-xs font-normal opacity-70">11-18</span>
+                            </button>
+                            <button onclick="rollDice('Small')" class="bg-indigo-600 py-6 rounded-xl font-bold text-xl hover:bg-indigo-500 shadow-[0_4px_0_rgb(49,46,129)] active:translate-y-1 active:shadow-none transition-all flex flex-col items-center">
+                                <span>SMALL</span>
+                                <span class="text-xs font-normal opacity-70">3-10</span>
+                            </button>
+                            <button onclick="rollDice('Odd')" class="bg-purple-600 py-4 rounded-xl font-bold hover:bg-purple-500 shadow-[0_4px_0_rgb(88,28,135)] active:translate-y-1 active:shadow-none transition-all">ODD</button>
+                            <button onclick="rollDice('Even')" class="bg-pink-600 py-4 rounded-xl font-bold hover:bg-pink-500 shadow-[0_4px_0_rgb(190,24,93)] active:translate-y-1 active:shadow-none transition-all">EVEN</button>
+                        </div>
+                        
+                        <div class="mt-6 text-xs text-slate-500 text-center">
+                            Multiplier: Big/Small/Odd/Even x1.95
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Add Money Modal -->
+            <div id="wallet-modal" class="fixed inset-0 bg-black/90 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity opacity-0 pointer-events-none">
+                <div class="bg-slate-800 w-full max-w-sm rounded-xl p-6 relative shadow-2xl border border-slate-700 transform scale-95 transition-transform">
+                    <button onclick="closeWallet()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2"><i class="fas fa-times text-xl"></i></button>
+                    <h3 class="text-xl font-bold mb-6 text-white border-l-4 border-yellow-400 pl-3">Add Funds</h3>
+                    
+                    <!-- Step 1: Amount Selection -->
+                    <div id="wallet-step-1">
+                        <p class="text-slate-400 text-sm mb-3">Select amount</p>
+                        <div class="grid grid-cols-3 gap-2 mb-4">
+                            <button onclick="setDeposit(100)" class="bg-slate-700 py-2 rounded border border-slate-600 hover:bg-slate-600 focus:ring-2 ring-yellow-400">₹100</button>
+                            <button onclick="setDeposit(500)" class="bg-slate-700 py-2 rounded border border-slate-600 hover:bg-slate-600 focus:ring-2 ring-yellow-400">₹500</button>
+                            <button onclick="setDeposit(1000)" class="bg-slate-700 py-2 rounded border border-slate-600 hover:bg-slate-600 focus:ring-2 ring-yellow-400">₹1000</button>
+                        </div>
+                        <div class="relative mb-6">
+                            <span class="absolute left-3 top-3 text-slate-400">₹</span>
+                            <input type="number" id="deposit-amount" class="w-full bg-slate-900 border border-slate-600 p-3 pl-8 rounded text-white focus:outline-none focus:border-yellow-400 font-bold" placeholder="Enter Amount">
+                        </div>
+                        <button onclick="proceedToPayment()" class="w-full bg-green-500 text-slate-900 font-bold py-3 rounded hover:bg-green-400 shadow-lg transition-transform active:scale-95">PAY NOW</button>
+                    </div>
+
+                    <!-- Step 2: QR Code Payment -->
+                    <div id="wallet-step-2" class="hidden flex flex-col items-center">
+                        <div class="bg-white p-4 rounded-xl mb-4 shadow-lg border-4 border-blue-500 relative">
+                            <!-- Dynamic QR Code pointing to user's UPI -->
+                            <img id="payment-qr" src="" alt="Payment QR" class="w-48 h-48 mix-blend-multiply">
+                            <div class="text-center mt-2 border-t pt-2 border-gray-200">
+                                <p class="text-black font-bold text-sm">Nikesh Verma</p>
+                                <p class="text-slate-500 text-[10px]">nikesh.3@ptyes</p>
+                            </div>
+                            <div class="absolute -top-3 -right-3 bg-yellow-400 text-slate-900 text-xs font-bold px-2 py-1 rounded-full shadow">Scan Me</div>
+                        </div>
+                        <p class="text-slate-300 mb-4 text-sm">Scan using any UPI App to pay <span id="pay-amount-display" class="font-bold text-yellow-400 text-lg"></span></p>
+                        
+                        <!-- UTR Input Section -->
+                        <div class="w-full mb-4">
+                            <label class="text-xs text-slate-400 block mb-1 text-left ml-1">Enter 12-Digit UTR / Ref No.</label>
+                            <input type="number" id="utr-input" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-white focus:outline-none focus:border-yellow-400 transition-colors tracking-widest" placeholder="Ex: 432198765432">
+                            <!-- Fail Text Message -->
+                            <p id="utr-error" class="text-red-500 text-xs mt-2 hidden flex items-center gap-1 animate-pulse">
+                                <i class="fas fa-exclamation-circle"></i> Invalid UTR! Must be 12 digits.
+                            </p>
+                        </div>
+                        
+                        <button id="btn-confirm-pay" onclick="verifyPayment()" class="w-full bg-blue-600 text-white font-bold py-3 rounded hover:bg-blue-500 shadow-lg flex justify-center items-center gap-2">
+                            <span>CONFIRM PAYMENT</span>
+                            <i class="fas fa-check-circle"></i>
+                        </button>
+                        <button onclick="backToAmount()" class="mt-3 text-xs text-slate-400 hover:text-white underline">Change Amount</button>
+                    </div>
+                    
+                    <!-- Success State -->
+                    <div id="wallet-success" class="hidden flex flex-col items-center py-8">
+                        <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center text-4xl text-white mb-4 animate-[bounce_1s]">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white mb-2">Payment Successful!</h3>
+                        <p class="text-slate-400 mb-6">Funds have been added to your wallet.</p>
+                        <button onclick="closeWallet()" class="bg-slate-700 text-white px-8 py-2 rounded-full hover:bg-slate-600">Close</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Withdraw Modal (New Addition) -->
+            <div id="withdraw-modal" class="fixed inset-0 bg-black/90 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity opacity-0 pointer-events-none">
+                <div class="bg-slate-800 w-full max-w-sm rounded-xl p-6 relative shadow-2xl border border-slate-700 transform scale-95 transition-transform">
+                    <button onclick="closeWithdraw()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2"><i class="fas fa-times text-xl"></i></button>
+                    <h3 class="text-xl font-bold mb-6 text-white border-l-4 border-blue-500 pl-3">Withdraw Funds</h3>
+                    
+                    <div class="mb-4 bg-slate-900/50 p-3 rounded-lg border border-slate-700">
+                        <p class="text-slate-400 text-xs mb-1">Available Balance</p>
+                        <span class="text-white font-bold text-xl" id="withdraw-balance-display">₹0.00</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="relative">
+                            <span class="absolute left-3 top-3 text-slate-400">₹</span>
+                            <input type="number" id="withdraw-amount" class="w-full bg-slate-900 border border-slate-600 p-3 pl-8 rounded text-white focus:outline-none focus:border-blue-500 font-bold" placeholder="Enter Amount (Min ₹100)">
+                        </div>
+                        <p class="text-red-500 text-[10px] mt-1 hidden" id="withdraw-error"><i class="fas fa-exclamation-circle"></i> Insufficient Balance</p>
+                    </div>
+
+                    <!-- Method Tabs -->
+                    <div class="flex gap-2 mb-4">
+                        <button onclick="setWithdrawMethod('bank')" id="btn-method-bank" class="flex-1 bg-blue-600 text-white py-2 rounded text-xs font-bold border border-blue-600 transition-colors">Bank Card</button>
+                        <button onclick="setWithdrawMethod('upi')" id="btn-method-upi" class="flex-1 bg-slate-700 text-slate-400 py-2 rounded text-xs font-bold border border-slate-600 transition-colors">UPI</button>
+                    </div>
+
+                    <!-- Bank Fields -->
+                    <div id="withdraw-fields-bank" class="space-y-3 animate-[fadeIn_0.3s]">
+                        <input type="text" id="w-bank-name" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Account Holder Name">
+                        <input type="number" id="w-bank-acc" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Account Number">
+                        <input type="text" id="w-bank-ifsc" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-xs text-white focus:outline-none focus:border-blue-500" placeholder="IFSC Code">
+                    </div>
+
+                    <!-- UPI Fields -->
+                    <div id="withdraw-fields-upi" class="space-y-3 hidden animate-[fadeIn_0.3s]">
+                        <input type="text" id="w-upi-name" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Recipient Name">
+                        <input type="text" id="w-upi-id" class="w-full bg-slate-900 border border-slate-600 p-3 rounded text-xs text-white focus:outline-none focus:border-blue-500" placeholder="UPI ID (e.g. name@upi)">
+                    </div>
+
+                    <div class="mt-6">
+                        <button id="btn-withdraw-submit" onclick="submitWithdraw()" class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold py-3 rounded-xl hover:from-blue-500 hover:to-blue-600 shadow-lg active:scale-95 transition-all">WITHDRAW</button>
+                        <p class="text-slate-500 text-[10px] text-center mt-2 flex justify-center items-center gap-2">
+                            <span><i class="fas fa-bolt text-yellow-500"></i> Arrival: 5-30 Mins</span>
+                            <span>|</span>
+                            <span>Fee: 0%</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bg-slate-800 border-t border-slate-700 p-2 flex justify-around items-center h-16 shrink-0 z-50">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-item active flex flex-col items-center justify-center w-full h-full text-slate-400 transition-colors">
+                <i class="fas fa-home text-lg mb-1"></i>
+                <span class="text-[10px]">Home</span>
+            </button>
+            <button onclick="switchTab('activity')" id="nav-activity" class="nav-item flex flex-col items-center justify-center w-full h-full text-slate-400 transition-colors">
+                <i class="fas fa-chart-line text-lg mb-1"></i>
+                <span class="text-[10px]">Activity</span>
+            </button>
+            <!-- Center Wallet Button -->
+            <button onclick="openWallet()" class="relative -top-5 bg-yellow-400 w-14 h-14 rounded-full flex items-center justify-center text-slate-900 shadow-lg shadow-yellow-400/30 border-4 border-slate-900 transform transition-transform hover:scale-110">
+                <i class="fas fa-wallet text-xl"></i>
+            </button>
+            <button onclick="switchTab('promotion')" id="nav-promotion" class="nav-item flex flex-col items-center justify-center w-full h-full text-slate-400 transition-colors">
+                <i class="fas fa-gift text-lg mb-1"></i>
+                <span class="text-[10px]">Promotion</span>
+            </button>
+            <button onclick="switchTab('account')" id="nav-account" class="nav-item flex flex-col items-center justify-center w-full h-full text-slate-400 transition-colors">
+                <i class="fas fa-user text-lg mb-1"></i>
+                <span class="text-[10px]">Account</span>
+            </button>
+        </nav>
+    </div>
+    
+    <!-- Toast Message Container -->
+    <div id="toast"></div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let balance = 0.00;
+        let currentGame = null;
+        let currentUser = null;
+        const UPID = "nikesh.3@ptyes";
+        const UPI_NAME = "Nikesh Verma";
+        let tempAvatarSeed = "Felix"; 
+        
+        // OTP Logic State
+        let generatedOTP = null;
+        let resetPhoneNumber = null;
+
+        // --- AUTH LOGIC ---
+
+        function initAuth() {
+            // Check LocalStorage for user
+            const savedUser = localStorage.getItem('progames_user');
+            if(savedUser) {
+                currentUser = JSON.parse(savedUser);
+                // Init new arrays if missing
+                if(!currentUser.bets) currentUser.bets = [];
+                if(!currentUser.transactions) currentUser.transactions = [];
+                loginSuccess();
+            } else {
+                // Show Auth Interface
+                document.getElementById('auth-interface').classList.remove('hidden');
+                document.getElementById('app-interface').classList.add('hidden');
+            }
+        }
+
+        function toggleAuthView(view) {
+            // Hide all views
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-register').classList.add('hidden');
+            document.getElementById('view-forgot').classList.add('hidden');
+
+            // Show specific view
+            if(view === 'register') {
+                document.getElementById('view-register').classList.remove('hidden');
+            } else if (view === 'forgot') {
+                document.getElementById('view-forgot').classList.remove('hidden');
+                // Reset Forgot Password Form
+                document.getElementById('reset-step-1').classList.remove('hidden');
+                document.getElementById('reset-step-2').classList.add('hidden');
+                document.getElementById('reset-phone').value = "";
+                document.getElementById('reset-otp').value = "";
+                document.getElementById('reset-new-pass').value = "";
+            } else {
+                document.getElementById('view-login').classList.remove('hidden');
+            }
+        }
+
+        function handleLogin() {
+            const phone = document.getElementById('login-phone').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if(!phone || !pass) {
+                showToast("Please enter Phone and Password", "error");
+                return;
+            }
+
+            const storedReg = localStorage.getItem('progames_registered_' + phone);
+            
+            if(storedReg) {
+                const regData = JSON.parse(storedReg);
+                // Strict Password Check
+                if(regData.password === pass) {
+                    currentUser = regData;
+                    if(!currentUser.bets) currentUser.bets = [];
+                    if(!currentUser.transactions) currentUser.transactions = [];
+                    saveSession(currentUser);
+                    loginSuccess();
+                    showToast("Login Successful", "success");
+                } else {
+                    showToast("Incorrect Password!", "error");
+                }
+            } else {
+                 showToast("User not found. Please Register.", "error");
+            }
+        }
+
+        // --- OTP & PASSWORD RESET FUNCTIONS ---
+
+        function sendResetOTP() {
+            const phone = document.getElementById('reset-phone').value;
+            
+            if(!phone || phone.length < 10) {
+                showToast("Please enter a valid Phone Number", "error");
+                return;
+            }
+
+            // Check if user exists in DB
+            const storedReg = localStorage.getItem('progames_registered_' + phone);
+            if(!storedReg) {
+                showToast("This number is not registered!", "error");
+                return;
+            }
+
+            // Simulate OTP Generation
+            resetPhoneNumber = phone;
+            generatedOTP = Math.floor(1000 + Math.random() * 9000); // 4 Digit Random
+            
+            // Simulate Sending (Toast)
+            showToast(`OTP Sent: ${generatedOTP}`, "success"); // In real app, this goes to SMS
+            
+            // Show Step 2
+            document.getElementById('reset-step-1').classList.add('hidden');
+            document.getElementById('reset-step-2').classList.remove('hidden');
+        }
+
+        function verifyAndResetPassword() {
+            const inputOtp = document.getElementById('reset-otp').value;
+            const newPass = document.getElementById('reset-new-pass').value;
+
+            if(!inputOtp || !newPass) {
+                showToast("Please fill all fields", "error");
+                return;
+            }
+
+            if(parseInt(inputOtp) !== generatedOTP) {
+                showToast("Invalid OTP! Please try again.", "error");
+                return;
+            }
+
+            if(newPass.length < 4) {
+                showToast("Password must be at least 4 characters", "error");
+                return;
+            }
+
+            // Update Password in DB
+            const storedReg = JSON.parse(localStorage.getItem('progames_registered_' + resetPhoneNumber));
+            storedReg.password = newPass;
+            localStorage.setItem('progames_registered_' + resetPhoneNumber, JSON.stringify(storedReg));
+
+            showToast("Password Changed Successfully!", "success");
+            
+            // Redirect to Login
+            setTimeout(() => {
+                toggleAuthView('login');
+                // Pre-fill login for convenience
+                document.getElementById('login-phone').value = resetPhoneNumber;
+                document.getElementById('login-pass').value = "";
+            }, 1500);
+        }
+
+        function handleRegister() {
+            const phone = document.getElementById('reg-phone').value;
+            const pass = document.getElementById('reg-pass').value;
+            const code = document.getElementById('reg-code').value;
+
+            if(!phone || phone.length < 10) {
+                showToast("Invalid Phone Number", "error");
+                return;
+            }
+            if(!pass || pass.length < 4) {
+                showToast("Password too short", "error");
+                return;
+            }
+
+            // Create User Object with Extended Fields
+            const newUser = {
+                phone: phone,
+                password: pass,
+                id: Math.floor(10000000 + Math.random() * 90000000), 
+                balance: 0.00,
+                username: `Member_${phone.substring(6)}`,
+                email: "",
+                dob: "",
+                avatarSeed: "Felix",
+                bets: [],
+                transactions: []
+            };
+
+            localStorage.setItem('progames_registered_' + phone, JSON.stringify(newUser));
+            
+            currentUser = newUser;
+            saveSession(currentUser);
+            loginSuccess();
+            showToast("Account Created Successfully!", "success");
+        }
+
+        function saveSession(user) {
+            localStorage.setItem('progames_user', JSON.stringify(user));
+        }
+
+        function loginSuccess() {
+            // Update Profile UI with stored data
+            const name = currentUser.username || `Member_${currentUser.phone.substring(6)}`;
+            document.getElementById('profile-name').innerText = name;
+            document.getElementById('profile-id').innerText = `ID: ${currentUser.id}`;
+            
+            // Set Avatar
+            const seed = currentUser.avatarSeed || "Felix";
+            document.getElementById('profile-avatar-display').src = `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}`;
+
+            balance = currentUser.balance || 0;
+            updateBalanceDisplay();
+
+            document.getElementById('auth-interface').classList.add('hidden');
+            document.getElementById('app-interface').classList.remove('hidden');
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('progames_user');
+            currentUser = null;
+            window.location.reload(); 
+        }
+
+        // --- SUB-PAGE NAVIGATION ---
+        function openPage(pageId) {
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+            if(pageId === 'bet-history') renderBetHistory();
+            if(pageId === 'transaction-history') renderTransactionHistory();
+        }
+
+        function closePage(pageId) {
+            document.getElementById(`page-${pageId}`).classList.add('hidden');
+        }
+
+        // --- HISTORY & DATA LOGGING ---
+        function addTransaction(type, amount, status) {
+            if(!currentUser) return;
+            const txn = {
+                id: 'TX' + Math.floor(Math.random() * 1000000),
+                type: type,
+                amount: amount,
+                status: status,
+                date: new Date().toLocaleString()
+            };
+            currentUser.transactions.unshift(txn); // Add to top
+            saveUserData();
+        }
+
+        function addBetLog(game, type, amount, status = 'Placed') {
+            if(!currentUser) return;
+            const bet = {
+                id: 'BT' + Math.floor(Math.random() * 1000000),
+                game: game,
+                type: type, // e.g. "Green", "Small", "Spin"
+                amount: amount,
+                status: status,
+                date: new Date().toLocaleString()
+            };
+            currentUser.bets.unshift(bet);
+            saveUserData();
+        }
+
+        function saveUserData() {
+            saveSession(currentUser);
+            localStorage.setItem('progames_registered_' + currentUser.phone, JSON.stringify(currentUser));
+        }
+
+        function renderBetHistory() {
+            const list = document.getElementById('bet-history-list');
+            list.innerHTML = '';
+            if(!currentUser.bets || currentUser.bets.length === 0) {
+                list.innerHTML = '<div class="text-center text-slate-500 mt-10">No bets yet</div>';
+                return;
+            }
+            currentUser.bets.forEach(bet => {
+                const color = bet.status === 'Win' ? 'text-green-400' : (bet.status === 'Loss' ? 'text-red-400' : 'text-yellow-400');
+                const html = `
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700 flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-sm text-white">${bet.game} <span class="text-xs text-slate-400 font-normal">(${bet.type})</span></div>
+                            <div class="text-[10px] text-slate-500">${bet.date}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-sm">₹${bet.amount}</div>
+                            <div class="text-[10px] ${color} font-bold">${bet.status}</div>
+                        </div>
+                    </div>`;
+                list.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function renderTransactionHistory() {
+            const list = document.getElementById('transaction-history-list');
+            list.innerHTML = '';
+            if(!currentUser.transactions || currentUser.transactions.length === 0) {
+                list.innerHTML = '<div class="text-center text-slate-500 mt-10">No transactions yet</div>';
+                return;
+            }
+            currentUser.transactions.forEach(txn => {
+                const isDep = txn.type === 'Deposit';
+                const color = isDep ? 'text-green-400' : 'text-blue-400';
+                const icon = isDep ? 'fa-arrow-down' : 'fa-arrow-up';
+                const html = `
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center ${color}">
+                                <i class="fas ${icon}"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-white">${txn.type}</div>
+                                <div class="text-[10px] text-slate-500">${txn.date}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-sm ${color}">${isDep ? '+' : '-'}₹${txn.amount}</div>
+                            <div class="text-[10px] text-yellow-500">${txn.status}</div>
+                        </div>
+                    </div>`;
+                list.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function changePassword() {
+            const oldPass = document.getElementById('sec-old-pass').value;
+            const newPass = document.getElementById('sec-new-pass').value;
+            
+            if(oldPass !== currentUser.password) {
+                showToast("Incorrect Old Password", "error");
+                return;
+            }
+            if(newPass.length < 4) {
+                showToast("New Password too short", "error");
+                return;
+            }
+            
+            currentUser.password = newPass;
+            saveUserData();
+            showToast("Password Updated Successfully", "success");
+            closePage('security');
+            document.getElementById('sec-old-pass').value = "";
+            document.getElementById('sec-new-pass').value = "";
+        }
+
+        // --- SETTINGS / PROFILE LOGIC ---
+
+        function openSettings() {
+            if (!currentUser) return;
+            
+            // Populate Fields
+            document.getElementById('set-username').value = currentUser.username || "";
+            document.getElementById('set-phone').value = currentUser.phone; // Read Only
+            document.getElementById('set-email').value = currentUser.email || "";
+            document.getElementById('set-dob').value = currentUser.dob || "";
+            
+            // Set Avatar Preview
+            tempAvatarSeed = currentUser.avatarSeed || "Felix";
+            document.getElementById('settings-avatar-preview').src = `https://api.dicebear.com/9.x/avataaars/svg?seed=${tempAvatarSeed}`;
+            document.getElementById('avatar-selector').classList.add('hidden'); // Ensure closed on open
+
+            // Show Page
+            document.getElementById('page-settings').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('page-settings').classList.add('hidden');
+        }
+
+        function toggleAvatarSelector() {
+            const selector = document.getElementById('avatar-selector');
+            selector.classList.toggle('hidden');
+        }
+
+        function selectAvatar(seed) {
+            tempAvatarSeed = seed;
+            document.getElementById('settings-avatar-preview').src = `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}`;
+            document.getElementById('avatar-selector').classList.add('hidden');
+        }
+
+        function saveProfileSettings() {
+            if (!currentUser) return;
+
+            const newName = document.getElementById('set-username').value.trim();
+            const newEmail = document.getElementById('set-email').value.trim();
+            const newDob = document.getElementById('set-dob').value;
+
+            if (newName.length < 3) {
+                showToast("Username must be at least 3 chars", "error");
+                return;
+            }
+
+            // Update Object
+            currentUser.username = newName;
+            currentUser.email = newEmail;
+            currentUser.dob = newDob;
+            currentUser.avatarSeed = tempAvatarSeed;
+
+            saveUserData();
+
+            // Update UI
+            loginSuccess(); // Refreshes the account page view
+            
+            showToast("Profile Updated Successfully!", "success");
+            closeSettings();
+        }
+
+
+        // --- CORE UI FUNCTIONS ---
+
+        function updateBalanceDisplay() {
+            document.querySelectorAll('[id^="header-balance"], #account-balance').forEach(el => {
+                el.innerText = `₹${balance.toFixed(2)}`;
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById("toast");
+            toast.innerText = message;
+            if(type === 'error') toast.style.backgroundColor = "#ef4444";
+            else if(type === 'success') toast.style.backgroundColor = "#22c55e";
+            else toast.style.backgroundColor = "#333";
+            
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected tab content
+            document.getElementById(`page-${tabName}`).classList.remove('hidden');
+            
+            // Update active state in nav
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active', 'text-yellow-400');
+                el.classList.add('text-slate-400');
+            });
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if(activeNav) {
+                activeNav.classList.add('active', 'text-yellow-400');
+                activeNav.classList.remove('text-slate-400');
+            }
+            
+            // Hide game if open
+            if(currentGame) {
+                document.getElementById('page-game').classList.add('hidden');
+                if(aviatorRunning) stopAviator();
+                currentGame = null;
+            }
+        }
+
+        function openGame(name, uiId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-game').classList.remove('hidden');
+            document.getElementById('game-title').innerText = name;
+            
+            // Hide all game UIs
+            document.querySelectorAll('.game-ui').forEach(el => el.classList.add('hidden'));
+            // Show selected UI
+            const ui = document.getElementById(`ui-${uiId}`);
+            if(ui) ui.classList.remove('hidden');
+
+            currentGame = uiId;
+            
+            if(uiId === 'color') {
+                setWinGoTime(1); // Default
+            }
+            if(uiId === 'aviator') initAviator();
+            if(uiId === 'dice') updateDicePeriod();
+        }
+
+        function goHome() {
+            document.getElementById('page-game').classList.add('hidden');
+            switchTab('home');
+        }
+
+        // --- WALLET LOGIC ---
+
+        function openWallet() {
+            const modal = document.getElementById('wallet-modal');
+            modal.classList.remove('hidden');
+            // Trigger reflow for animation
+            void modal.offsetWidth; 
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+            
+            // Reset state
+            document.getElementById('wallet-step-1').classList.remove('hidden');
+            document.getElementById('wallet-step-2').classList.add('hidden');
+            document.getElementById('wallet-success').classList.add('hidden');
+        }
+
+        function closeWallet() {
+            const modal = document.getElementById('wallet-modal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.querySelector('div').classList.remove('scale-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+        // --- WITHDRAW LOGIC ---
+        let currentWithdrawMethod = 'bank';
+
+        function openWithdraw() {
+            // Update balance display inside modal
+            document.getElementById('withdraw-balance-display').innerText = `₹${balance.toFixed(2)}`;
+            
+            const modal = document.getElementById('withdraw-modal');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth; 
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+        }
+
+        function closeWithdraw() {
+            const modal = document.getElementById('withdraw-modal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.querySelector('div').classList.remove('scale-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('withdraw-error').classList.add('hidden');
+            }, 200);
+        }
+
+        function setWithdrawMethod(method) {
+            currentWithdrawMethod = method;
+            const btnBank = document.getElementById('btn-method-bank');
+            const btnUpi = document.getElementById('btn-method-upi');
+            const fieldBank = document.getElementById('withdraw-fields-bank');
+            const fieldUpi = document.getElementById('withdraw-fields-upi');
+
+            if (method === 'bank') {
+                btnBank.className = "flex-1 bg-blue-600 text-white py-2 rounded text-xs font-bold border border-blue-600 transition-colors shadow-lg";
+                btnUpi.className = "flex-1 bg-slate-700 text-slate-400 py-2 rounded text-xs font-bold border border-slate-600 transition-colors hover:bg-slate-600";
+                fieldBank.classList.remove('hidden');
+                fieldUpi.classList.add('hidden');
+            } else {
+                btnUpi.className = "flex-1 bg-blue-600 text-white py-2 rounded text-xs font-bold border border-blue-600 transition-colors shadow-lg";
+                btnBank.className = "flex-1 bg-slate-700 text-slate-400 py-2 rounded text-xs font-bold border border-slate-600 transition-colors hover:bg-slate-600";
+                fieldUpi.classList.remove('hidden');
+                fieldBank.classList.add('hidden');
+            }
+        }
+
+        function submitWithdraw() {
+            const amountInput = document.getElementById('withdraw-amount');
+            const amount = parseFloat(amountInput.value);
+            const errorMsg = document.getElementById('withdraw-error');
+            
+            // Validation
+            if (!amount || isNaN(amount)) {
+                errorMsg.innerText = "Please enter a valid amount";
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            if (amount < 100) {
+                errorMsg.innerText = "Minimum withdrawal is ₹100";
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            if (amount > balance) {
+                errorMsg.innerText = "Insufficient Balance";
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            // Check details
+            if (currentWithdrawMethod === 'bank') {
+                if(!document.getElementById('w-bank-name').value || !document.getElementById('w-bank-acc').value) {
+                    showToast("Please fill bank details", "error");
+                    return;
+                }
+            } else {
+                if(!document.getElementById('w-upi-id').value) {
+                    showToast("Please enter UPI ID", "error");
+                    return;
+                }
+            }
+
+            // Success Logic
+            errorMsg.classList.add('hidden');
+            const btn = document.getElementById('btn-withdraw-submit');
+            const originalText = btn.innerText;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                balance -= amount;
+                addTransaction('Withdrawal', amount, 'Processing');
+                
+                // Update Storage
+                if(currentUser) {
+                    currentUser.balance = balance;
+                    saveSession(currentUser);
+                    localStorage.setItem('progames_registered_' + currentUser.phone, JSON.stringify(currentUser));
+                }
+
+                updateBalanceDisplay();
+                showToast(`Withdrawal of ₹${amount} submitted!`, "success");
+                
+                // Reset UI
+                amountInput.value = "";
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                closeWithdraw();
+            }, 1500);
+        }
+
+        function setDeposit(amount) {
+            document.getElementById('deposit-amount').value = amount;
+        }
+
+        function backToAmount() {
+            document.getElementById('wallet-step-2').classList.add('hidden');
+            document.getElementById('wallet-step-1').classList.remove('hidden');
+        }
+
+        function proceedToPayment() {
+            const amount = document.getElementById('deposit-amount').value;
+            if(!amount || amount < 1) {
+                showToast("Please enter a valid amount", "error");
+                return;
+            }
+
+            // Generate UPI QR
+            // Format: upi://pay?pa={id}&pn={name}&am={amount}&cu=INR
+            const upiString = `upi://pay?pa=${UPID}&pn=${encodeURIComponent(UPI_NAME)}&am=${amount}&cu=INR`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiString)}`;
+            
+            document.getElementById('payment-qr').src = qrUrl;
+            document.getElementById('pay-amount-display').innerText = `₹${amount}`;
+
+            document.getElementById('wallet-step-1').classList.add('hidden');
+            document.getElementById('wallet-step-2').classList.remove('hidden');
+        }
+
+        function verifyPayment() {
+            const utr = document.getElementById('utr-input').value;
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            
+            if(!utr || utr.length !== 12) {
+                document.getElementById('utr-error').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('utr-error').classList.add('hidden');
+
+            // Simulate Loading
+            const btn = document.getElementById('btn-confirm-pay');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Verifying...`;
+            btn.disabled = true;
+
+            setTimeout(() => {
+                // Success Simulation
+                balance += amount;
+                addTransaction('Deposit', amount, 'Success');
+                
+                // Update persistent storage
+                if(currentUser) {
+                    currentUser.balance = balance;
+                    saveUserData();
+                }
+
+                updateBalanceDisplay();
+                document.getElementById('wallet-step-2').classList.add('hidden');
+                document.getElementById('wallet-success').classList.remove('hidden');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                document.getElementById('utr-input').value = ""; // clear
+            }, 2000);
+        }
+
+        // --- CHECK-IN LOGIC ---
+        let checkInStreak = 0; 
+        const checkInRewards = [5, 10, 15, 20, 25, 30, 100]; 
+
+        function renderCheckInUI() {
+            const container = document.getElementById('checkin-list');
+            container.innerHTML = ''; 
+
+            checkInRewards.forEach((amount, index) => {
+                const day = index + 1;
+                const isClaimed = index < checkInStreak;
+                const isCurrent = index === checkInStreak;
+                
+                let bgClass = "bg-white/20 border-white/10";
+                let icon = '<i class="fas fa-coins text-yellow-300 my-1"></i>';
+
+                if (isClaimed) {
+                    bgClass = "bg-yellow-400/20 border-yellow-400 border text-yellow-400"; 
+                    icon = '<i class="fas fa-check-circle text-green-400 my-1 text-lg"></i>';
+                } else if (isCurrent) {
+                    bgClass = "bg-white/30 border-yellow-300 border-2 animate-pulse"; 
+                }
+
+                const div = document.createElement('div');
+                div.className = `min-w-[70px] ${bgClass} p-2 rounded-xl text-center flex flex-col justify-center items-center border transition-all`;
+                div.innerHTML = `
+                    <div class="text-[10px] opacity-80">Day ${day}</div>
+                    ${icon}
+                    <div class="font-bold text-sm">₹${amount}</div>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('streak-count').innerText = checkInStreak;
+            
+            const btn = document.getElementById('btn-checkin');
+            if (checkInStreak >= 7) {
+                btn.innerText = "Completed";
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                btn.innerText = "Check In";
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function performCheckIn() {
+            if (checkInStreak >= 7) return;
+
+            const reward = checkInRewards[checkInStreak];
+            balance += reward;
+            
+            // Save balance update
+            if(currentUser) {
+                currentUser.balance = balance;
+                saveUserData();
+            }
+
+            updateBalanceDisplay();
+            checkInStreak++;
+            showToast(`Success! Received ₹${reward}`, "success");
+            renderCheckInUI();
+
+            if (checkInStreak === 7) {
+                setTimeout(() => {
+                    showToast("7-Day Cycle Complete! Resetting...", "info");
+                    checkInStreak = 0;
+                    renderCheckInUI();
+                }, 5000); 
+            }
+        }
+
+
+        // --- GAME 1: WIN GO (Color Prediction) ---
+        let wingoInterval = null;
+        let currentWinGoMode = 1; 
+        let lastPeriodId = 0;
+
+        function setWinGoTime(minutes) {
+            currentWinGoMode = minutes;
+            
+            [1, 3, 5].forEach(m => {
+                const btn = document.getElementById(`btn-wingo-${m}`);
+                if(m === minutes) {
+                    btn.className = "flex-1 py-3 text-sm font-bold rounded-lg transition-all bg-gradient-to-r from-yellow-400 to-yellow-600 text-slate-900 shadow-lg";
+                } else {
+                    btn.className = "flex-1 py-3 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all";
+                }
+            });
+
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0,10).replace(/-/g, "");
+            const totalMinutesOfDay = now.getHours() * 60 + now.getMinutes();
+            const currentBlockIndex = Math.floor(totalMinutesOfDay / currentWinGoMode);
+            const currentPeriodId = parseInt(`${dateStr}${1000 + currentBlockIndex}`);
+            
+            updateWinGoHistory(currentPeriodId);
+            lastPeriodId = 0; 
+            startWinGoTimer();
+        }
+
+        function startWinGoTimer() {
+            if(wingoInterval) clearInterval(wingoInterval);
+            updateTimerLogic();
+            wingoInterval = setInterval(updateTimerLogic, 1000);
+        }
+
+        function updateTimerLogic() {
+            const now = new Date();
+            const totalSeconds = Math.floor(now.getTime() / 1000);
+            const intervalSeconds = currentWinGoMode * 60;
+            
+            const remaining = intervalSeconds - (totalSeconds % intervalSeconds);
+            
+            const dateStr = now.toISOString().slice(0,10).replace(/-/g, "");
+            const totalMinutesOfDay = now.getHours() * 60 + now.getMinutes();
+            const currentBlockIndex = Math.floor(totalMinutesOfDay / currentWinGoMode);
+            const periodId = `${dateStr}${1000 + currentBlockIndex}`; 
+
+            document.getElementById('cp-period').innerText = periodId;
+
+            const m = Math.floor(remaining / 60);
+            const s = remaining % 60;
+            const formatted = `0${m}:${s < 10 ? '0'+s : s}`;
+            document.getElementById('cp-timer').innerText = formatted;
+
+            if (lastPeriodId !== 0 && periodId !== lastPeriodId) {
+                processWinGoResult(lastPeriodId);
+            }
+            lastPeriodId = periodId;
+        }
+
+        function placeBet(selection, multiplier) {
+            if(balance < 10) { showToast("Insufficient Balance!", "error"); openWallet(); return; }
+            balance -= 10;
+            addBetLog('Win Go', selection, 10);
+            updateBalanceDisplay();
+            showToast(`Bet Placed on ${selection} (₹10)`, "success");
+        }
+
+        function processWinGoResult(periodId) {
+            const number = Math.floor(Math.random() * 10);
+            const size = number >= 5 ? "Big" : "Small";
+            
+            let color = "";
+            let colorClass = "";
+            
+            if (number === 0) {
+                color = "Red & Violet";
+                colorClass = "bg-gradient-to-r from-red-500 to-purple-600";
+            } else if (number === 5) {
+                color = "Green & Violet";
+                colorClass = "bg-gradient-to-r from-green-500 to-purple-600";
+            } else if (number % 2 === 1) {
+                color = "Green";
+                colorClass = "bg-green-600";
+            } else {
+                color = "Red";
+                colorClass = "bg-red-600";
+            }
+
+            // Popup
+            const popup = document.getElementById('wingo-result-popup');
+            // Ensure we are viewing color game, otherwise dont pop
+            if(currentGame === 'color') {
+                document.getElementById('popup-period').innerText = `Period: ${periodId}`;
+                
+                const pBall = document.getElementById('popup-ball');
+                pBall.innerText = number;
+                pBall.className = `w-20 h-20 rounded-full mx-auto mb-2 flex items-center justify-center text-4xl font-bold shadow-inner border-4 border-white/20 ${colorClass}`;
+                
+                const pSize = document.getElementById('popup-size');
+                pSize.innerText = size;
+                pSize.className = `text-2xl font-black uppercase mb-4 ${size === 'Big' ? 'text-yellow-400' : 'text-blue-400'}`;
+                
+                document.getElementById('popup-color-text').innerText = color;
+
+                popup.classList.remove('hidden');
+                setTimeout(() => { popup.classList.add('hidden'); }, 3000);
+            }
+
+            addToHistory(periodId, size, number, colorClass);
+        }
+
+        function addToHistory(period, size, number, colorClass) {
+            const list = document.getElementById('cp-history');
+            
+            const sizeClass = size === 'Big' ? 'text-yellow-400' : 'text-blue-400';
+            
+            let numColorText = "text-white";
+            if(colorClass.includes('green')) numColorText = "text-green-500";
+            else if(colorClass.includes('red')) numColorText = "text-red-500";
+            else numColorText = "text-purple-500";
+
+            const html = `
+                <div class="grid grid-cols-4 p-3 border-b border-slate-700/50 bg-slate-800/50 items-center text-center animate-[fadeIn_0.5s] hover:bg-slate-700 transition-colors">
+                    <div class="font-mono text-xs text-slate-400">${period}</div>
+                    <div class="font-bold text-lg ${numColorText}">${number}</div>
+                    <div class="text-xs font-bold uppercase ${sizeClass}">${size}</div>
+                    <div class="flex justify-center">
+                        <div class="w-4 h-4 rounded-full ${colorClass} shadow-md border border-white/10"></div>
+                    </div>
+                </div>`;
+            
+            list.insertAdjacentHTML('afterbegin', html);
+            if(list.children.length > 20) list.lastElementChild.remove();
+        }
+
+        function updateWinGoHistory(currentPeriodId) {
+            const list = document.getElementById('cp-history');
+            list.innerHTML = ""; 
+
+            for(let i=1; i<=15; i++) {
+                const pastPeriod = currentPeriodId - i;
+                const number = Math.floor(Math.random() * 10);
+                const size = number >= 5 ? "Big" : "Small";
+                
+                let colorClass = "";
+                if (number === 0) colorClass = "bg-gradient-to-r from-red-500 to-purple-600";
+                else if (number === 5) colorClass = "bg-gradient-to-r from-green-500 to-purple-600";
+                else if (number % 2 === 1) colorClass = "bg-green-600";
+                else colorClass = "bg-red-600";
+
+                addToHistory(pastPeriod, size, number, colorClass);
+            }
+        }
+
+        // --- GAME 2: AVIATOR ---
+        let aviatorCanvas, ctx;
+        let aviatorMultiplier = 1.00;
+        let aviatorRunning = false;
+        let crashPoint = 0;
+        let aviatorBetAmount = 10;
+        let isBetPlaced = false;
+        let animationId;
+
+        function initAviator() {
+            aviatorCanvas = document.getElementById('aviator-canvas');
+            ctx = aviatorCanvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            resetAviatorUI();
+        }
+
+        function resizeCanvas() {
+            if(!aviatorCanvas) return;
+            aviatorCanvas.width = aviatorCanvas.parentElement.offsetWidth;
+            aviatorCanvas.height = aviatorCanvas.parentElement.offsetHeight;
+        }
+
+        function setAviatorBet(amt) {
+            document.getElementById('aviator-bet').value = amt;
+        }
+
+        function toggleAviator() {
+            const btn = document.getElementById('aviator-btn');
+            const betInput = document.getElementById('aviator-bet');
+            aviatorBetAmount = parseFloat(betInput.value);
+
+            if (!aviatorRunning) {
+                if(balance < aviatorBetAmount) { showToast("Insufficient Balance", "error"); return; }
+                
+                balance -= aviatorBetAmount;
+                addBetLog('Aviator', 'Flight', aviatorBetAmount);
+                updateBalanceDisplay();
+                isBetPlaced = true;
+                
+                btn.innerText = "WAITING...";
+                btn.classList.replace('bg-green-500', 'bg-slate-500');
+                btn.disabled = true;
+
+                setTimeout(startAviatorRound, 1000);
+            } else {
+                if (isBetPlaced) {
+                    const winAmount = aviatorBetAmount * aviatorMultiplier;
+                    balance += winAmount;
+                    addBetLog('Aviator', 'Cashout ' + aviatorMultiplier.toFixed(2) + 'x', winAmount.toFixed(2), 'Win');
+                    
+                    // Save balance
+                    if(currentUser) {
+                        currentUser.balance = balance;
+                        saveUserData();
+                    }
+
+                    updateBalanceDisplay();
+                    showToast(`Cashed Out: ₹${winAmount.toFixed(2)}`, "success");
+                    isBetPlaced = false;
+                    btn.innerText = "BET AGAIN";
+                    btn.classList.replace('bg-yellow-500', 'bg-green-500');
+                    btn.disabled = true; 
+                }
+            }
+        }
+
+        function resetAviatorUI() {
+             const btn = document.getElementById('aviator-btn');
+             btn.disabled = false;
+             btn.innerText = "BET";
+             btn.className = "w-full bg-green-500 hover:bg-green-600 active:translate-y-1 transition-all text-slate-900 font-bold py-4 rounded-xl text-xl shadow-[0_4px_0_rgb(20,83,45)] uppercase tracking-wider";
+             document.getElementById('aviator-multiplier').innerText = "1.00x";
+             document.getElementById('aviator-multiplier').classList.remove('text-red-500');
+             document.getElementById('aviator-status').classList.add('hidden');
+             ctx.clearRect(0,0, aviatorCanvas.width, aviatorCanvas.height);
+        }
+
+        function startAviatorRound() {
+            aviatorRunning = true;
+            aviatorMultiplier = 1.00;
+            crashPoint = (Math.random() * 5 + 1).toFixed(2);
+            if(Math.random() > 0.8) crashPoint = (Math.random() * 20 + 1).toFixed(2); 
+
+            const btn = document.getElementById('aviator-btn');
+            if(isBetPlaced) {
+                btn.disabled = false;
+                btn.innerText = "CASH OUT";
+                btn.classList.replace('bg-slate-500', 'bg-yellow-500');
+                btn.classList.replace('shadow-[0_4px_0_rgb(20,83,45)]', 'shadow-[0_4px_0_rgb(161,98,7)]');
+            }
+
+            let x = 0;
+            let y = aviatorCanvas.height;
+
+            function animate() {
+                if(!aviatorRunning) return;
+
+                aviatorMultiplier += 0.01;
+                document.getElementById('aviator-multiplier').innerText = aviatorMultiplier.toFixed(2) + "x";
+
+                x += 2;
+                y -= 1.5;
+                
+                ctx.beginPath();
+                ctx.moveTo(0, aviatorCanvas.height);
+                ctx.quadraticCurveTo(x/2, aviatorCanvas.height, x, y);
+                ctx.strokeStyle = '#ef4444'; 
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                if (aviatorMultiplier >= crashPoint) {
+                    crashAviator();
+                } else {
+                    animationId = requestAnimationFrame(animate);
+                }
+            }
+            animate();
+        }
+
+        function stopAviator() {
+            aviatorRunning = false;
+            cancelAnimationFrame(animationId);
+        }
+
+        function crashAviator() {
+            stopAviator();
+            document.getElementById('aviator-multiplier').classList.add('text-red-500');
+            document.getElementById('aviator-status').classList.remove('hidden');
+            
+            const btn = document.getElementById('aviator-btn');
+            btn.disabled = true;
+            
+            if(isBetPlaced) {
+                showToast("Plane flew away! You lost.", "error");
+                isBetPlaced = false;
+            }
+
+            setTimeout(() => {
+                aviatorRunning = false;
+                resetAviatorUI();
+            }, 3000);
+        }
+
+        // --- GAME 3: SLOTS ---
+        let slotBet = 10;
+        const symbols = ['🍎','💎','7️⃣','🔔','🍇','🍋'];
+        
+        function adjustSlotBet(delta) {
+            if(slotBet + delta >= 10) {
+                slotBet += delta;
+                document.getElementById('slot-bet-amount').innerText = slotBet;
+            }
+        }
+
+        function spinSlots() {
+            if(balance < slotBet) { showToast("Insufficient Balance", "error"); openWallet(); return; }
+            balance -= slotBet;
+            addBetLog('Slots', 'Spin', slotBet);
+            updateBalanceDisplay();
+
+            const btn = document.getElementById('spin-btn');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+
+            document.querySelectorAll('.reel-container').forEach(el => el.parentElement.classList.add('slot-spinning'));
+
+            const res1 = symbols[Math.floor(Math.random()*symbols.length)];
+            const res2 = symbols[Math.floor(Math.random()*symbols.length)];
+            const res3 = symbols[Math.floor(Math.random()*symbols.length)];
+
+            setTimeout(() => stopReel(1, res1), 1000);
+            setTimeout(() => stopReel(2, res2), 1500);
+            setTimeout(() => {
+                stopReel(3, res3);
+                checkSlotWin(res1, res2, res3);
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+            }, 2000);
+        }
+
+        function stopReel(id, symbol) {
+            const reel = document.getElementById(`reel-${id}`);
+            reel.parentElement.classList.remove('slot-spinning');
+            reel.innerHTML = `<div class="h-full flex items-center justify-center">${symbol}</div>`;
+        }
+
+        function checkSlotWin(s1, s2, s3) {
+            let win = 0;
+            if(s1 === s2 && s2 === s3) {
+                if(s1 === '7️⃣') win = slotBet * 20;
+                else if(s1 === '💎') win = slotBet * 10;
+                else win = slotBet * 5;
+                showToast(`JACKPOT! You won ₹${win}`, "success");
+            } else if (s1 === s2 || s2 === s3 || s1 === s3) {
+                win = slotBet * 1.5;
+                showToast(`Small Win! ₹${win}`, "success");
+            } else {
+                showToast("Try again!", "info");
+            }
+            if(win > 0) {
+                balance += win;
+                addBetLog('Slots', 'Win', win, 'Win');
+                updateBalanceDisplay();
+            }
+        }
+
+        // --- GAME 4: DICE / K3 ---
+        let dicePeriod = 2024888;
+        
+        function updateDicePeriod() {
+            dicePeriod++;
+            document.getElementById('dice-period').innerText = dicePeriod;
+        }
+
+        function rollDice(type) {
+            if(balance < 10) { showToast("Insufficient Balance", "error"); openWallet(); return; }
+            balance -= 10;
+            addBetLog('K3 Dice', type, 10);
+            updateBalanceDisplay();
+
+            const d1 = document.getElementById('dice-1');
+            const d2 = document.getElementById('dice-2');
+            const d3 = document.getElementById('dice-3');
+            
+            const interval = setInterval(() => {
+                const icons = ['one','two','three','four','five','six'];
+                d1.innerHTML = `<i class="fas fa-dice-${icons[Math.floor(Math.random()*6)]}"></i>`;
+                d2.innerHTML = `<i class="fas fa-dice-${icons[Math.floor(Math.random()*6)]}"></i>`;
+                d3.innerHTML = `<i class="fas fa-dice-${icons[Math.floor(Math.random()*6)]}"></i>`;
+            }, 100);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                const v1 = Math.floor(Math.random()*6)+1;
+                const v2 = Math.floor(Math.random()*6)+1;
+                const v3 = Math.floor(Math.random()*6)+1;
+                const sum = v1+v2+v3;
+
+                const icons = ['one','two','three','four','five','six'];
+                d1.innerHTML = `<i class="fas fa-dice-${icons[v1-1]}"></i>`;
+                d2.innerHTML = `<i class="fas fa-dice-${icons[v2-1]}"></i>`;
+                d3.innerHTML = `<i class="fas fa-dice-${icons[v3-1]}"></i>`;
+                
+                let won = false;
+                const isBig = sum >= 11;
+                const isSmall = sum <= 10;
+                const isOdd = sum % 2 !== 0;
+                const isEven = sum % 2 === 0;
+
+                if((type === 'Big' && isBig) || (type === 'Small' && isSmall) || (type === 'Odd' && isOdd) || (type === 'Even' && isEven)) {
+                    won = true;
+                }
+
+                document.getElementById('dice-result-display').innerText = `Sum: ${sum} (${isBig?'Big':'Small'}/${isOdd?'Odd':'Even'})`;
+
+                if(won) {
+                    const winAmt = 10 * 1.95;
+                    balance += winAmt;
+                    addBetLog('K3 Dice', 'Win', winAmt.toFixed(2), 'Win');
+                    updateBalanceDisplay();
+                    showToast(`You Won ₹${winAmt.toFixed(2)}`, "success");
+                } else {
+                    showToast("You Lost", "error");
+                }
+                updateDicePeriod();
+            }, 2000);
+        }
+        
+        // --- LIVE WINS TICKER ---
+        function simulateLiveWins() {
+            const users = ['user***92', 'king***22', 'alex***00', 'pro***55', 'dev***11'];
+            const games = ['Win Go', 'Aviator', 'Slots', 'Dice'];
+            const display = document.getElementById('live-wins');
+            
+            setInterval(() => {
+                const u = users[Math.floor(Math.random()*users.length)];
+                const g = games[Math.floor(Math.random()*games.length)];
+                const a = Math.floor(Math.random()*500 + 100);
+                
+                const div = document.createElement('div');
+                div.className = "flex justify-between animate-[fadeIn_0.5s]";
+                div.innerHTML = `<span>${u}</span> <span class="text-yellow-400">won ₹${a} in ${g}</span>`;
+                
+                display.prepend(div);
+                if(display.children.length > 3) display.lastElementChild.remove();
+            }, 3000);
+        }
+
+        // Init
+        initAuth(); // START AUTH CHECK
+        simulateLiveWins();
+        renderCheckInUI();
+
+    </script>
+</body>
+</html>
+
+
